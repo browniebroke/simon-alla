@@ -16,15 +16,15 @@
     "typecheck": "wrangler types --strict-vars=false && astro check"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "14.4.9",
-    "@astrojs/sitemap": "3.7.6",
+    "@astrojs/cloudflare": "14.4.10",
+    "@astrojs/sitemap": "3.7.7",
     "@fontsource-variable/jost": "5.3.0",
     "@fontsource/playfair-display": "5.3.0",
     "@portabletext/to-html": "6.0.0",
     "@portabletext/types": "4.0.3",
     "@sanity/client": "8.17.0",
     "@sanity/image-url": "2.2.0",
-    "astro": "7.4.13"
+    "astro": "7.4.14"
   },
   "private": true,
   "devDependencies": {
