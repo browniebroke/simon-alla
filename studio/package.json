@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@sanity/icons": "5.4.0",
-    "@sanity/locale-fr-fr": "1.2.37",
+    "@sanity/locale-fr-fr": "1.2.38",
     "@sanity/vision": "6.27.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -25,7 +25,7 @@
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "eslint": "10.16.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "typescript": "6.0.3"
   }
 }
