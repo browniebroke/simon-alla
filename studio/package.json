@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit && sanity schemas validate"
   },
   "dependencies": {
-    "@sanity/icons": "5.4.0",
+    "@sanity/icons": "5.4.1",
     "@sanity/locale-fr-fr": "1.2.38",
     "@sanity/vision": "6.27.0",
     "react": "19.3.1",
