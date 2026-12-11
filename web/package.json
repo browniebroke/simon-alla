@@ -17,14 +17,14 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.11",
-    "@astrojs/sitemap": "3.7.7",
+    "@astrojs/sitemap": "3.7.8",
     "@fontsource-variable/jost": "5.3.1",
     "@fontsource/playfair-display": "5.3.1",
     "@portabletext/to-html": "6.0.0",
     "@portabletext/types": "4.0.3",
     "@sanity/client": "8.18.0",
     "@sanity/image-url": "2.2.0",
-    "astro": "7.5.0"
+    "astro": "7.5.1"
   },
   "private": true,
   "devDependencies": {
