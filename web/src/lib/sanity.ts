@@ -79,6 +79,15 @@ export interface Project extends ProjectSummary {
   seo?: Seo
 }
 
+export interface Testimonial {
+  _id: string
+  quote: string
+  author: string
+  town?: string
+  date?: string
+  project?: {slug: string}
+}
+
 export interface HomePage {
   heroTitle?: string
   heroSubtitle?: string
@@ -88,6 +97,7 @@ export interface HomePage {
   servicesTitle?: string
   services: ServiceSummary[]
   projects: ProjectSummary[]
+  testimonials: Testimonial[]
   cta?: {title?: string; text?: string; buttonLabel?: string}
   seo?: Seo
 }
@@ -115,6 +125,8 @@ const projectSummary = `_id, title, "slug": slug.current, date, town, coverImage
   "service": service->{title, "slug": slug.current}`
 const servicesOrdered = `*[_type == "service" && defined(slug.current)] | order(order asc, title asc)`
 const projectsByDate = `*[_type == "project" && defined(slug.current)] | order(date desc)`
+const testimonialsByDate = `*[_type == "testimonial" && defined(quote) && defined(author)]
+  | order(coalesce(date, _createdAt) desc)`
 
 let settingsPromise: Promise<SiteSettings> | undefined
 
@@ -145,7 +157,11 @@ export async function getHomePage(): Promise<HomePage> {
       "projects": select(
         count(featuredProjects) > 0 => featuredProjects[]->{${projectSummary}},
         ${projectsByDate}[0...6]{${projectSummary}}
-      )
+      ),
+      "testimonials": ${testimonialsByDate}[0...6]{
+        _id, quote, author, town, date,
+        "project": select(defined(project->slug.current) => project->{"slug": slug.current})
+      }
     }`,
   )
   if (!home) throw new Error('Missing "homePage" document in Sanity.')

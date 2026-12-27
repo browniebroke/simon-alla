@@ -3,6 +3,7 @@ import ContactBox from '../components/ContactBox.astro'
 import ProjectGrid from '../components/ProjectGrid.astro'
 import RingedPhoto from '../components/RingedPhoto.astro'
 import ServiceGrid from '../components/ServiceGrid.astro'
+import TestimonialGrid from '../components/TestimonialGrid.astro'
 import Wave from '../components/Wave.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import {splitName, telHref} from '../lib/format'
@@ -72,6 +73,15 @@ const background = hasImage(home.heroBackground)
       <ProjectGrid projects={home.projects} />
     </div>
   </section>
+
+  {home.testimonials.length > 0 && (
+    <section class="testimonials" id="avis">
+      <div class="container">
+        <h2 class="section-title">Avis clients</h2>
+        <TestimonialGrid testimonials={home.testimonials} />
+      </div>
+    </section>
+  )}
 
   <ContactBox title={home.cta?.title} text={home.cta?.text} buttonLabel={home.cta?.buttonLabel} />
 </BaseLayout>
@@ -167,6 +177,9 @@ const background = hasImage(home.heroBackground)
 
   .services {
     padding-block: calc(var(--section-y) / 2) var(--section-y);
+  }
+  .testimonials {
+    padding-top: var(--section-y);
   }
   .section-head {
     display: flex;
