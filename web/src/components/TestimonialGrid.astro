@@ -1,0 +1,86 @@
+---
+import {frenchSpacing, monthYear} from '../lib/format'
+import type {Testimonial} from '../lib/sanity'
+
+interface Props {
+  testimonials: Testimonial[]
+}
+const {testimonials} = Astro.props
+---
+
+<ul>
+  {testimonials.map(({quote, author, town, date, project}) => {
+    const meta = [town, date && monthYear(date)].filter(Boolean).join(' · ')
+    return (
+      <li>
+        <figure>
+          <blockquote>{frenchSpacing(quote.trim())}</blockquote>
+          <figcaption>
+            <span class="author">{author}</span>
+            {meta && <span class="meta">{meta}</span>}
+            {project && <a href={`/realisations/${project.slug}/`}>Voir la réalisation →</a>}
+          </figcaption>
+        </figure>
+      </li>
+    )
+  })}
+</ul>
+
+<style>
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 24px;
+  }
+  /* A card on its own keeps a readable line length. */
+  li:only-child {
+    max-width: 680px;
+  }
+  figure {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin: 0;
+    padding: 24px;
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  figure::before {
+    content: '«' / '';
+    font-family: var(--font-serif);
+    font-size: 3rem;
+    line-height: 0.8;
+    color: var(--olive);
+    margin-bottom: 12px;
+  }
+  blockquote {
+    margin: 0 0 20px;
+    font-size: 1.1rem;
+    /* Keep the line breaks typed in the Studio. */
+    white-space: pre-line;
+    overflow-wrap: break-word;
+  }
+  figcaption {
+    display: flex;
+    flex-direction: column;
+    margin-top: auto;
+  }
+  .author {
+    font-weight: 600;
+    color: var(--forest);
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  a {
+    align-self: flex-start;
+    margin-top: 8px;
+    font-weight: 600;
+    color: var(--forest);
+  }
+</style>
