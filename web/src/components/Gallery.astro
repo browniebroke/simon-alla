@@ -1,5 +1,9 @@
 ---
-/** Photo grid; each photo links to the full-size image. */
+/**
+ * Photo grid; each photo opens in a full-screen viewer. The viewer is a native <dialog>
+ * (focus trap, Escape) around a scroll-snap strip (swipe). Without JavaScript the links
+ * open the full-size image.
+ */
 import {imageUrl, srcSet} from '../lib/image'
 import type {Photo} from '../lib/sanity'
 
@@ -7,28 +11,124 @@ interface Props {
   photos: Photo[]
 }
 const photos = Astro.props.photos.filter((p) => p.asset)
+const several = photos.length > 1
 ---
 
 {photos.length > 0 && (
-  <ul class="gallery">
-    {photos.map((photo) => (
-      <li>
-        <a href={imageUrl(photo, 2000)} target="_blank" rel="noopener">
-          <img
-            src={imageUrl(photo, 600, 450)}
-            srcset={srcSet(photo, [400, 600, 900], 3 / 4)}
-            sizes="(max-width: 640px) 50vw, 300px"
-            alt={photo.alt ?? ''}
-            width="600"
-            height="450"
-            loading="lazy"
-            decoding="async"
-          />
-        </a>
-      </li>
-    ))}
-  </ul>
+  <div data-gallery>
+    <ul class="gallery">
+      {photos.map((photo) => (
+        <li>
+          <a href={imageUrl(photo, 2000)} data-open aria-haspopup="dialog">
+            <img
+              src={imageUrl(photo, 600, 450)}
+              srcset={srcSet(photo, [400, 600, 900], 3 / 4)}
+              sizes="(max-width: 640px) 50vw, 300px"
+              alt={photo.alt || 'Agrandir la photo'}
+              width="600"
+              height="450"
+              loading="lazy"
+              decoding="async"
+            />
+          </a>
+        </li>
+      ))}
+    </ul>
+    <dialog class="viewer" aria-label="Photos en plein écran">
+      <button type="button" class="control close" data-close aria-label="Fermer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 5l14 14M19 5L5 19" />
+        </svg>
+      </button>
+      {several && (
+        <>
+          <button type="button" class="control prev" data-step="-1" aria-label="Photo précédente">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 4l-8 8 8 8" />
+            </svg>
+          </button>
+          <button type="button" class="control next" data-step="1" aria-label="Photo suivante">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 4l8 8-8 8" />
+            </svg>
+          </button>
+          <p class="counter" data-counter aria-live="polite" />
+        </>
+      )}
+      <div class="strip" data-strip tabindex="-1">
+        {photos.map((photo) => (
+          <div class="slide">
+            <img
+              src={imageUrl(photo, 2000)}
+              srcset={srcSet(photo, [800, 1400, 2000])}
+              sizes="100vw"
+              alt={photo.alt ?? ''}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        ))}
+      </div>
+    </dialog>
+  </div>
 )}
+
+<script>
+  for (const gallery of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+    const links = [...gallery.querySelectorAll<HTMLAnchorElement>('[data-open]')]
+    const dialog = gallery.querySelector('dialog')!
+    const strip = dialog.querySelector<HTMLElement>('[data-strip]')!
+    const counter = dialog.querySelector<HTMLElement>('[data-counter]')
+    let current = 0
+
+    const setCurrent = (index: number) => {
+      current = index
+      const label = `${index + 1} / ${links.length}`
+      if (counter && counter.textContent !== label) counter.textContent = label
+    }
+    /** Shows a photo, wrapping around at both ends. */
+    const show = (index: number) => {
+      setCurrent((index + links.length) % links.length)
+      strip.scrollTo({left: current * strip.clientWidth, behavior: 'instant'})
+    }
+
+    links.forEach((link, index) => {
+      link.addEventListener('click', (event) => {
+        // Leave "open in a new tab" shortcuts to the browser.
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        dialog.showModal()
+        show(index)
+      })
+    })
+
+    dialog.addEventListener('click', (event) => {
+      const target = event.target as Element
+      const step = target.closest<HTMLElement>('[data-step]')
+      if (step) show(current + Number(step.dataset.step))
+      // The close button, or anywhere around the photo.
+      else if (target.closest('[data-close]') || target.matches('.slide')) dialog.close()
+    })
+    dialog.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.key === 'ArrowLeft') show(current - 1)
+      else if (event.key === 'ArrowRight') show(current + 1)
+      else return
+      event.preventDefault()
+    })
+
+    // Follow swipes, and keep the same photo in view when the screen is rotated.
+    let width = 0
+    strip.addEventListener('scroll', () => {
+      if (strip.clientWidth !== width) return
+      setCurrent(Math.round(strip.scrollLeft / width))
+    })
+    new ResizeObserver(() => {
+      width = strip.clientWidth
+      if (dialog.open) show(current)
+    }).observe(strip)
+  }
+</script>
 
 <style>
   .gallery {
@@ -39,14 +139,128 @@ const photos = Astro.props.photos.filter((p) => p.asset)
     grid-template-columns: repeat(auto-fill, minmax(min(45%, 240px), 1fr));
     gap: 12px;
   }
-  img {
+  .gallery a {
+    display: block;
+    cursor: zoom-in;
+  }
+  .gallery img {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
     border-radius: 10px;
     transition: opacity 0.15s ease;
   }
-  a:hover img {
+  .gallery a:hover img {
     opacity: 0.85;
+  }
+
+  .viewer {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: #0f160b;
+    color: var(--white);
+  }
+  /* The page behind doesn't scroll while the viewer is open. */
+  :global(body:has(dialog[open])) {
+    overflow: hidden;
+  }
+  .strip {
+    display: flex;
+    height: 100%;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .strip::-webkit-scrollbar {
+    display: none;
+  }
+  .strip:focus {
+    outline: none;
+  }
+  .slide {
+    flex: 0 0 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .slide img {
+    max-height: 100%;
+    object-fit: contain;
+  }
+  @media (min-width: 760px) {
+    .slide {
+      padding: 32px 88px;
+    }
+  }
+
+  .control {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--forest);
+    color: var(--white);
+    cursor: pointer;
+  }
+  .control:hover {
+    background: var(--yellow);
+    color: var(--forest);
+  }
+  .control:focus-visible {
+    border-radius: 50%;
+  }
+  .control svg {
+    width: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .close {
+    top: 8px;
+    right: 16px;
+  }
+  .prev,
+  .next {
+    top: calc(50% - 24px);
+  }
+  .prev {
+    left: 16px;
+  }
+  .next {
+    right: 16px;
+  }
+  .counter {
+    position: absolute;
+    z-index: 1;
+    top: 18px;
+    left: 24px;
+    margin: 0;
+    font-weight: 600;
+  }
+  /* On phones the arrows sit below the photo. */
+  @media (max-width: 759px) {
+    .prev,
+    .next {
+      top: auto;
+      bottom: 8px;
+    }
   }
 </style>
